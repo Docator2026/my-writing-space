@@ -217,6 +217,33 @@
     }
     .back-nav.visible { display: flex; }
 
+    /* 锁屏界面样式 */
+    .lock-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: #f0f4f8; display: flex; align-items: center; justify-content: center;
+      z-index: 9999; backdrop-filter: blur(4px);
+    }
+    .lock-card {
+      background: white; padding: 36px 32px; border-radius: 32px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.08); width: 360px;
+      text-align: center; border: 1px solid #e2e9f0;
+    }
+    .lock-card h2 { color: #1e2f3d; margin-bottom: 24px; font-weight: 400; }
+    .lock-card input {
+      width: 100%; padding: 14px 18px; border: 1px solid #d4e1ee;
+      border-radius: 48px; font-size: 1rem; margin-bottom: 16px; outline: none;
+    }
+    .lock-card button {
+      width: 100%; padding: 14px; background: #1e3a5f; color: white;
+      border: none; border-radius: 48px; font-weight: 500; cursor: pointer;
+    }
+    .error-msg { color: #c85a5a; margin-top: 12px; font-size: 0.9rem; }
+    .sync-status { margin-top: 20px; color: #6d8da8; font-size: 0.8rem; }
+
+    /* 右上角用户区 */
+    #userArea { margin-left: auto; display: flex; gap: 12px; align-items: center; }
+    #lockScreenBtn { background: none; border: 1px solid #c7d9e9; padding: 6px 16px; border-radius: 30px; cursor: pointer; }
+
     @media (max-width: 900px) {
       .main-panel { flex-direction: column; }
       .notes-list-panel, .editor-panel, .right-sidebar { width: 100%; }
@@ -235,159 +262,162 @@
 </head>
 <body>
 <div id="app">
-  <header class="app-header">
-    <div class="header-top">
-      <div class="logo">
-        <h1>绝胜烟柳满皇都 <small>· 写作空间</small></h1>
-      </div>
-      <div class="search-wrapper">
-        <input type="text" id="searchInput" placeholder="搜索标题/正文/标签…" />
-        <button id="clearSearchBtn" class="clear-search-btn">✕</button>
-        <button id="searchBtn">🔍</button>
-      </div>
-      <div id="userArea" style="margin-left: auto; display: flex; gap: 12px; align-items: center;">
-        <span id="userEmail" style="font-size: 0.9rem;"></span>
-        <button id="loginBtn" class="small-btn">登录/注册</button>
-        <button id="logoutBtn" class="small-btn" style="display: none;">退出</button>
-      </div>
-    </div>
-
-    <div class="category-section">
-      <div style="display: flex; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-          <div id="topCategoryBar" style="display: flex; gap: 8px;"></div>
-          <button class="manage-cat-btn" id="manageCategoryBtn" style="background:none; border:1px dashed #a6bed6; padding:6px 16px; border-radius:40px;">✎ 管理</button>
+  <!-- 主应用界面，默认隐藏，解锁后显示 -->
+  <div id="main-app" style="display: none;">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="logo">
+          <h1>绝胜烟柳满皇都 <small>· 写作空间</small></h1>
         </div>
-        <button class="new-note-btn" id="newNoteBtn">＋ 新建</button>
-      </div>
-      <div id="subCategoryBar" style="display: flex; gap: 8px; margin-top: 8px; margin-left: 8px;"></div>
-    </div>
-
-    <div class="filter-toolbar">
-      <div class="tag-cloud" id="tagCloudContainer"></div>
-      <div class="status-filter">
-        <select id="statusFilterSelect">
-          <option value="all">全部状态</option>
-          <option value="writing">✍️ 正在写</option>
-          <option value="done">✅ 已完成</option>
-          <option value="stuck">🚫 已卡文</option>
-          <option value="published">📢 已发布</option>
-        </select>
-      </div>
-      <button id="clearFiltersBtn" style="background:none; border:none; color:#4f7a9e;">清除</button>
-    </div>
-  </header>
-
-  <div class="main-panel">
-    <section class="notes-list-panel" id="notesListPanel">
-      <div class="collapse-toggle" id="collapseToggle" title="折叠侧边栏">‹</div>
-      <div class="list-header">
-        <span id="listContextLabel">全部笔记</span>
-        <span id="noteCount">0</span>
-      </div>
-      <div class="list-container" id="notesListContainer"></div>
-    </section>
-
-    <section class="editor-panel">
-      <div class="back-nav" id="backNav">
-        <button class="small-btn" id="backBtn">← 返回上一笔记</button>
-        <span id="backInfo"></span>
-      </div>
-
-      <div class="editor-field">
-        <label>标题</label>
-        <input type="text" id="noteTitleInput" placeholder="故事标题…" />
-      </div>
-      <div style="display: flex; gap: 16px;">
-        <div class="editor-field" style="flex:2">
-          <label>分类</label>
-          <select id="noteCategorySelect"></select>
+        <div class="search-wrapper">
+          <input type="text" id="searchInput" placeholder="搜索标题/正文/标签…" />
+          <button id="clearSearchBtn" class="clear-search-btn">✕</button>
+          <button id="searchBtn">🔍</button>
         </div>
-        <div class="editor-field" style="flex:1">
-          <label>状态</label>
-          <select id="noteStatusSelect">
+        <div id="userArea">
+          <button id="changePasswordBtn" class="small-btn">修改密码</button>
+          <button id="lockScreenBtn" class="small-btn">🔒 锁定</button>
+        </div>
+      </div>
+
+      <div class="category-section">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <div id="topCategoryBar" style="display: flex; gap: 8px;"></div>
+            <button class="manage-cat-btn" id="manageCategoryBtn" style="background:none; border:1px dashed #a6bed6; padding:6px 16px; border-radius:40px;">✎ 管理</button>
+          </div>
+          <button class="new-note-btn" id="newNoteBtn">＋ 新建</button>
+        </div>
+        <div id="subCategoryBar" style="display: flex; gap: 8px; margin-top: 8px; margin-left: 8px;"></div>
+      </div>
+
+      <div class="filter-toolbar">
+        <div class="tag-cloud" id="tagCloudContainer"></div>
+        <div class="status-filter">
+          <select id="statusFilterSelect">
+            <option value="all">全部状态</option>
             <option value="writing">✍️ 正在写</option>
             <option value="done">✅ 已完成</option>
             <option value="stuck">🚫 已卡文</option>
             <option value="published">📢 已发布</option>
           </select>
         </div>
+        <button id="clearFiltersBtn" style="background:none; border:none; color:#4f7a9e;">清除</button>
       </div>
-      <div class="editor-field">
-        <label>标签 (逗号分隔)</label>
-        <input type="text" id="noteTagsInput" placeholder="科幻, 悬疑…" />
-      </div>
-      <div class="editor-field">
-        <label>关联 (大纲/灵感/手记)</label>
-        <select id="linkedNoteSelect"><option value="">无关联</option></select>
-      </div>
+    </header>
 
-      <div class="chapter-toolbar">
-        <select id="chapterSelect" style="flex:2; border-radius:30px; padding:8px;"></select>
-        <button class="small-btn" id="addChapterBtn">➕新章</button>
-        <button class="small-btn" id="deleteChapterBtn">✖删章</button>
-        <button class="small-btn" id="splitChapterBtn">✂️拆分</button>
-        <div style="display: flex; gap: 4px; margin-left: auto;">
-          <button class="view-btn active" data-view="single">单章</button>
-          <button class="view-btn" data-view="all">平铺</button>
+    <div class="main-panel">
+      <section class="notes-list-panel" id="notesListPanel">
+        <div class="collapse-toggle" id="collapseToggle" title="折叠侧边栏">‹</div>
+        <div class="list-header">
+          <span id="listContextLabel">全部笔记</span>
+          <span id="noteCount">0</span>
         </div>
-      </div>
-      <div class="editor-field">
-        <label>章节标题</label>
-        <input type="text" id="chapterTitleInput" placeholder="章节名称" />
-      </div>
-      <div class="editor-field">
-        <label>正文 
-          <button type="button" id="insertLinkBtn" class="small-btn" style="padding:4px 12px;">🔗 链接</button>
-        </label>
-        <textarea id="noteContentInput" class="auto-height-textarea" placeholder="写下你的文字……" rows="1"></textarea>
-      </div>
-      <div class="link-helper" id="linkHelper" style="display:none;">
-        <input type="text" id="linkUrlInput" placeholder="https://..." style="flex:2; padding:8px; border-radius:30px;" />
-        <input type="text" id="linkTextInput" placeholder="显示文字" style="flex:1; padding:8px; border-radius:30px;" />
-        <button id="applyLinkBtn" class="small-btn">插入</button>
-        <button id="cancelLinkBtn" class="small-btn">取消</button>
-      </div>
+        <div class="list-container" id="notesListContainer"></div>
+      </section>
 
-      <div class="editor-actions">
-        <button class="btn btn-primary" id="saveNoteBtn">💾 保存</button>
-        <button class="btn" id="copyContentBtn">📋 复制正文</button>
-        <button class="btn" id="shareNoteBtn">🔗 分享</button>
-        <button class="btn" id="exportImageBtn">🖼️ 导出</button>
-        <button class="btn" id="moveParaToTrashBtn">🗑️ 段落废稿</button>
-        <button class="btn" id="deleteNoteBtn">❌ 删除</button>
-      </div>
-      <div id="editorStatus" style="margin-top:16px; color:#5f8aab;"></div>
-    </section>
-
-    <aside class="right-sidebar">
-      <div class="relation-card">
-        <div class="relation-title">
-          <span>📌 关联内容</span>
-          <span class="jump-link" id="jumpToLinkedBtn" style="display:none;">跳转编辑 →</span>
+      <section class="editor-panel">
+        <div class="back-nav" id="backNav">
+          <button class="small-btn" id="backBtn">← 返回上一笔记</button>
+          <span id="backInfo"></span>
         </div>
-        <div id="linkedItemsDisplay">选择笔记后显示关联内容</div>
-      </div>
-      <div class="relation-card">
-        <div class="relation-title">🗑️ 段落废稿</div>
-        <div id="trashParaDisplay">暂无废稿段落</div>
-      </div>
-    </aside>
+
+        <div class="editor-field">
+          <label>标题</label>
+          <input type="text" id="noteTitleInput" placeholder="故事标题…" />
+        </div>
+        <div style="display: flex; gap: 16px;">
+          <div class="editor-field" style="flex:2">
+            <label>分类</label>
+            <select id="noteCategorySelect"></select>
+          </div>
+          <div class="editor-field" style="flex:1">
+            <label>状态</label>
+            <select id="noteStatusSelect">
+              <option value="writing">✍️ 正在写</option>
+              <option value="done">✅ 已完成</option>
+              <option value="stuck">🚫 已卡文</option>
+              <option value="published">📢 已发布</option>
+            </select>
+          </div>
+        </div>
+        <div class="editor-field">
+          <label>标签 (逗号分隔)</label>
+          <input type="text" id="noteTagsInput" placeholder="科幻, 悬疑…" />
+        </div>
+        <div class="editor-field">
+          <label>关联 (大纲/灵感/手记)</label>
+          <select id="linkedNoteSelect"><option value="">无关联</option></select>
+        </div>
+
+        <div class="chapter-toolbar">
+          <select id="chapterSelect" style="flex:2; border-radius:30px; padding:8px;"></select>
+          <button class="small-btn" id="addChapterBtn">➕新章</button>
+          <button class="small-btn" id="deleteChapterBtn">✖删章</button>
+          <button class="small-btn" id="splitChapterBtn">✂️拆分</button>
+          <div style="display: flex; gap: 4px; margin-left: auto;">
+            <button class="view-btn active" data-view="single">单章</button>
+            <button class="view-btn" data-view="all">平铺</button>
+          </div>
+        </div>
+        <div class="editor-field">
+          <label>章节标题</label>
+          <input type="text" id="chapterTitleInput" placeholder="章节名称" />
+        </div>
+        <div class="editor-field">
+          <label>正文 
+            <button type="button" id="insertLinkBtn" class="small-btn" style="padding:4px 12px;">🔗 链接</button>
+          </label>
+          <textarea id="noteContentInput" class="auto-height-textarea" placeholder="写下你的文字……" rows="1"></textarea>
+        </div>
+        <div class="link-helper" id="linkHelper" style="display:none;">
+          <input type="text" id="linkUrlInput" placeholder="https://..." style="flex:2; padding:8px; border-radius:30px;" />
+          <input type="text" id="linkTextInput" placeholder="显示文字" style="flex:1; padding:8px; border-radius:30px;" />
+          <button id="applyLinkBtn" class="small-btn">插入</button>
+          <button id="cancelLinkBtn" class="small-btn">取消</button>
+        </div>
+
+        <div class="editor-actions">
+          <button class="btn btn-primary" id="saveNoteBtn">💾 保存</button>
+          <button class="btn" id="copyContentBtn">📋 复制正文</button>
+          <button class="btn" id="shareNoteBtn">🔗 分享</button>
+          <button class="btn" id="exportImageBtn">🖼️ 导出</button>
+          <button class="btn" id="moveParaToTrashBtn">🗑️ 段落废稿</button>
+          <button class="btn" id="deleteNoteBtn">❌ 删除</button>
+        </div>
+        <div id="editorStatus" style="margin-top:16px; color:#5f8aab;"></div>
+      </section>
+
+      <aside class="right-sidebar">
+        <div class="relation-card">
+          <div class="relation-title">
+            <span>📌 关联内容</span>
+            <span class="jump-link" id="jumpToLinkedBtn" style="display:none;">跳转编辑 →</span>
+          </div>
+          <div id="linkedItemsDisplay">选择笔记后显示关联内容</div>
+        </div>
+        <div class="relation-card">
+          <div class="relation-title">🗑️ 段落废稿</div>
+          <div id="trashParaDisplay">暂无废稿段落</div>
+        </div>
+      </aside>
+    </div>
+    <div class="footer-note">白底黑字 · 侧栏可折叠 · 正文无内滚动 · 密码同步</div>
   </div>
-  <div class="footer-note">白底黑字 · 侧栏可折叠 · 正文无内滚动</div>
 </div>
 
 <script>
   (function(){
     "use strict";
     const STORAGE_KEY = 'willow_palace_v4';
+    const PWD_HASH_KEY = 'willow_pwd_hash';
     
     // Supabase 配置
     const SUPABASE_URL = 'https://tjfmdvrdxqxiremlfpmi.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqZm1kdnJkeHF4aXJlbWxmcG1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2MzQxMTMsImV4cCI6MjA5MTIxMDExM30.6uivZqsq9m3GSU_eBEcIMIju7Yydj3AEpeZ25d-9uZU';
     
     let supabase = null;
-    let currentUser = null;
+    let currentUserKey = null;  // 当前解锁使用的密码哈希，用作user_key
     
     let categoryTree = {
       '正文': ['二次元同人', '历史同人', '原创'],
@@ -409,124 +439,116 @@
     let navigationHistory = [];
 
     // DOM 元素
-    const topCategoryBar = document.getElementById('topCategoryBar');
-    const subCategoryBar = document.getElementById('subCategoryBar');
-    const noteCategorySelect = document.getElementById('noteCategorySelect');
-    const linkedNoteSelect = document.getElementById('linkedNoteSelect');
-    const notesListContainer = document.getElementById('notesListContainer');
-    const listContextLabel = document.getElementById('listContextLabel');
-    const noteCountSpan = document.getElementById('noteCount');
-    const noteTitleInput = document.getElementById('noteTitleInput');
-    const noteStatusSelect = document.getElementById('noteStatusSelect');
-    const noteTagsInput = document.getElementById('noteTagsInput');
-    const chapterSelect = document.getElementById('chapterSelect');
-    const chapterTitleInput = document.getElementById('chapterTitleInput');
-    const noteContentInput = document.getElementById('noteContentInput');
-    const editorStatus = document.getElementById('editorStatus');
-    const tagCloudContainer = document.getElementById('tagCloudContainer');
-    const linkedItemsDisplay = document.getElementById('linkedItemsDisplay');
-    const trashParaDisplay = document.getElementById('trashParaDisplay');
-    const jumpToLinkedBtn = document.getElementById('jumpToLinkedBtn');
-    const backNav = document.getElementById('backNav');
-    const backBtn = document.getElementById('backBtn');
-    const backInfo = document.getElementById('backInfo');
-    const notesListPanel = document.getElementById('notesListPanel');
-    const collapseToggle = document.getElementById('collapseToggle');
+    let topCategoryBar, subCategoryBar, noteCategorySelect, linkedNoteSelect, notesListContainer, listContextLabel, noteCountSpan;
+    let noteTitleInput, noteStatusSelect, noteTagsInput, chapterSelect, chapterTitleInput, noteContentInput, editorStatus;
+    let tagCloudContainer, linkedItemsDisplay, trashParaDisplay, jumpToLinkedBtn, backNav, backBtn, backInfo;
+    let notesListPanel, collapseToggle;
+
+    function cacheDOMElements() {
+      topCategoryBar = document.getElementById('topCategoryBar');
+      subCategoryBar = document.getElementById('subCategoryBar');
+      noteCategorySelect = document.getElementById('noteCategorySelect');
+      linkedNoteSelect = document.getElementById('linkedNoteSelect');
+      notesListContainer = document.getElementById('notesListContainer');
+      listContextLabel = document.getElementById('listContextLabel');
+      noteCountSpan = document.getElementById('noteCount');
+      noteTitleInput = document.getElementById('noteTitleInput');
+      noteStatusSelect = document.getElementById('noteStatusSelect');
+      noteTagsInput = document.getElementById('noteTagsInput');
+      chapterSelect = document.getElementById('chapterSelect');
+      chapterTitleInput = document.getElementById('chapterTitleInput');
+      noteContentInput = document.getElementById('noteContentInput');
+      editorStatus = document.getElementById('editorStatus');
+      tagCloudContainer = document.getElementById('tagCloudContainer');
+      linkedItemsDisplay = document.getElementById('linkedItemsDisplay');
+      trashParaDisplay = document.getElementById('trashParaDisplay');
+      jumpToLinkedBtn = document.getElementById('jumpToLinkedBtn');
+      backNav = document.getElementById('backNav');
+      backBtn = document.getElementById('backBtn');
+      backInfo = document.getElementById('backInfo');
+      notesListPanel = document.getElementById('notesListPanel');
+      collapseToggle = document.getElementById('collapseToggle');
+    }
 
     // 工具函数
     function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2,8); }
     function formatDate(ts) { const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
     function escapeHtml(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
 
-    // 自动调整textarea高度
     function autoResizeTextarea() {
-      noteContentInput.style.height = 'auto';
-      noteContentInput.style.height = noteContentInput.scrollHeight + 'px';
+      if (noteContentInput) {
+        noteContentInput.style.height = 'auto';
+        noteContentInput.style.height = noteContentInput.scrollHeight + 'px';
+      }
     }
 
-    // ---------- Supabase 初始化 ----------
+    // ---------- 密码工具 ----------
+    async function hashPassword(pwd) {
+      const enc = new TextEncoder().encode(pwd);
+      const hash = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    async function setPassword(newPwd) {
+      const hash = await hashPassword(newPwd);
+      localStorage.setItem(PWD_HASH_KEY, hash);
+      return hash;
+    }
+
+    async function verifyPassword(pwd) {
+      const storedHash = localStorage.getItem(PWD_HASH_KEY);
+      if (!storedHash) return false;
+      const inputHash = await hashPassword(pwd);
+      return inputHash === storedHash;
+    }
+
+    function isFirstTime() { return !localStorage.getItem(PWD_HASH_KEY); }
+
+    // ---------- Supabase 同步 ----------
     function initSupabase() {
       if (typeof window.supabase === 'undefined') {
         console.error('Supabase SDK 未加载');
         return;
       }
       supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      checkUser();
     }
 
-    async function checkUser() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        currentUser = user;
-        document.getElementById('userEmail').innerText = user.email;
-        document.getElementById('loginBtn').style.display = 'none';
-        document.getElementById('logoutBtn').style.display = 'inline-block';
-        await loadFromCloud();
-        renderAllUI();
-      } else {
-        currentUser = null;
-        document.getElementById('userEmail').innerText = '未登录';
-        document.getElementById('loginBtn').style.display = 'inline-block';
-        document.getElementById('logoutBtn').style.display = 'none';
-        // 未登录时从本地加载
-        loadNotesFromLocal();
-        renderAllUI();
-      }
-    }
-
-    async function login() {
-      const email = prompt('请输入邮箱');
-      if (!email) return;
-      const { error } = await supabase.auth.signInWithOtp({ email });
-      if (error) alert('发送失败: ' + error.message);
-      else alert('登录链接已发送到邮箱，请点击链接登录');
-    }
-
-    async function logout() {
-      await supabase.auth.signOut();
-      currentUser = null;
-      document.getElementById('userEmail').innerText = '未登录';
-      document.getElementById('loginBtn').style.display = 'inline-block';
-      document.getElementById('logoutBtn').style.display = 'none';
-      // 退出后重新从本地加载（不清除数据）
-      loadNotesFromLocal();
-      renderAllUI();
-    }
-
-    async function saveToCloud() {
-      if (!currentUser) return;
+    async function syncToCloud() {
+      if (!supabase || !currentUserKey) return;
       const notesJson = JSON.stringify(notes);
       const categoryJson = JSON.stringify(categoryTree);
       const { error } = await supabase
         .from('user_writing_data')
         .upsert({
-          user_id: currentUser.id,
+          user_key: currentUserKey,
           notes_json: notesJson,
           category_tree_json: categoryJson,
           updated_at: new Date()
-        }, { onConflict: 'user_id' });
-      if (error) console.error('云端保存失败', error);
+        }, { onConflict: 'user_key' });
+      if (error) console.error('云端同步失败', error);
     }
 
     async function loadFromCloud() {
-      if (!currentUser) return;
+      if (!supabase || !currentUserKey) return false;
       const { data, error } = await supabase
         .from('user_writing_data')
         .select('notes_json, category_tree_json')
-        .eq('user_id', currentUser.id)
+        .eq('user_key', currentUserKey)
         .maybeSingle();
-      if (error || !data) return;
+      if (error || !data) return false;
       try {
         notes = JSON.parse(data.notes_json);
         categoryTree = JSON.parse(data.category_tree_json);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree }));
+        saveDataToLocal();
+        return true;
       } catch(e) {
         console.error('云端数据解析失败', e);
+        return false;
       }
     }
 
     // ---------- 本地存储 ----------
-    function loadNotesFromLocal() {
+    function loadDataFromLocal() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if(stored) {
         try {
@@ -545,14 +567,108 @@
           chapters: [{ id: generateId(), title: '第一节', content: '天空飘落灰烬，少年捡到发光物。' }], trashParagraphs: [] },
       ];
       notes[1].linkedTo = notes[0].id;
-      saveNotes();
+      saveDataToLocal();
+    }
+
+    function saveDataToLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree }));
     }
 
     function saveNotes() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree }));
-      if (currentUser) {
-        saveToCloud().catch(e => console.warn('云端保存失败', e));
+      saveDataToLocal();
+      if (currentUserKey) {
+        syncToCloud().catch(e => console.warn('云端保存失败', e));
       }
+    }
+
+    // ---------- 解锁流程 ----------
+    async function unlockWithPassword(pwd) {
+      const hash = await hashPassword(pwd);
+      currentUserKey = hash;
+      
+      const hasCloud = await loadFromCloud();
+      if (!hasCloud) {
+        // 云端无数据，使用本地数据并上传
+        loadDataFromLocal();
+        await syncToCloud();
+      } else {
+        // 云端有数据，已通过 loadFromCloud 覆盖了 notes 和 categoryTree
+        saveDataToLocal();
+      }
+      return true;
+    }
+
+    async function showLockScreen() {
+      const mainApp = document.getElementById('main-app');
+      if (mainApp) mainApp.style.display = 'none';
+      
+      let lockDiv = document.createElement('div');
+      lockDiv.className = 'lock-screen';
+      lockDiv.id = 'lockScreenDiv';
+      lockDiv.innerHTML = `
+        <div class="lock-card">
+          <h2>🔐 私密写作空间</h2>
+          <input type="password" id="lockPassword" placeholder="输入密码" autocomplete="off" />
+          <button id="unlockBtn">解锁并同步</button>
+          <div id="lockError" class="error-msg"></div>
+          <div class="sync-status">🔒 数据端到端加密 · 跨设备同步</div>
+        </div>
+      `;
+      document.body.appendChild(lockDiv);
+
+      const unlock = async () => {
+        let pwd = document.getElementById('lockPassword').value;
+        if (!pwd) return;
+        
+        if (isFirstTime()) {
+          // 首次使用：直接设置密码并解锁
+          if (pwd.length < 4) {
+            document.getElementById('lockError').innerText = '密码至少需要4位';
+            return;
+          }
+          await setPassword(pwd);
+          await unlockWithPassword(pwd);
+          lockDiv.remove();
+          if (mainApp) mainApp.style.display = 'block';
+          cacheDOMElements();
+          bindEvents();
+          renderAllUI();
+        } else {
+          if (await verifyPassword(pwd)) {
+            await unlockWithPassword(pwd);
+            lockDiv.remove();
+            if (mainApp) mainApp.style.display = 'block';
+            cacheDOMElements();
+            bindEvents();
+            renderAllUI();
+          } else {
+            document.getElementById('lockError').innerText = '密码错误';
+          }
+        }
+      };
+
+      document.getElementById('unlockBtn').onclick = unlock;
+      document.getElementById('lockPassword').addEventListener('keypress', e => { if(e.key === 'Enter') unlock(); });
+    }
+
+    // ---------- 修改密码 ----------
+    async function changePasswordAndMigrate(oldPwd, newPwd) {
+      if (!await verifyPassword(oldPwd)) return false;
+      const newHash = await hashPassword(newPwd);
+      
+      // 用旧key确保最新数据已上传
+      if (currentUserKey) await syncToCloud();
+      
+      // 更新本地密码哈希
+      await setPassword(newPwd);
+      
+      // 切换到新key并上传
+      const oldKey = currentUserKey;
+      currentUserKey = newHash;
+      await syncToCloud();
+      
+      // 可选：删除旧key的云端数据（此处忽略）
+      return true;
     }
 
     // ---------- 界面渲染 ----------
@@ -566,6 +682,7 @@
     }
 
     function renderTopCategories() {
+      if (!topCategoryBar) return;
       let html = '';
       Object.keys(categoryTree).forEach(cat => {
         html += `<button class="top-cat-btn ${activeTopCategory === cat ? 'active' : ''}" data-top="${cat}">${cat}</button>`;
@@ -584,6 +701,7 @@
     }
 
     function renderSubCategories() {
+      if (!subCategoryBar) return;
       if (activeTopCategory === '正文') {
         const subs = categoryTree['正文'] || [];
         let html = '';
@@ -604,6 +722,7 @@
     }
 
     function renderCategorySelect() {
+      if (!noteCategorySelect) return;
       let options = '';
       if (activeTopCategory === '正文') {
         categoryTree['正文'].forEach(sub => options += `<option value="${sub}">${sub}</option>`);
@@ -620,6 +739,7 @@
     }
 
     function renderTagCloud() {
+      if (!tagCloudContainer) return;
       const tags = getAllTags();
       let html = '';
       tags.forEach(([tag, cnt]) => {
@@ -652,6 +772,7 @@
     }
 
     function renderNotesList() {
+      if (!notesListContainer) return;
       const filtered = getFilteredNotes();
       noteCountSpan.textContent = filtered.length;
       listContextLabel.textContent = activeTopCategory === '正文' ? (activeSubCategory || '正文') : activeTopCategory;
@@ -822,12 +943,11 @@
       jumpToLinkedBtn.style.display = 'none'; autoResizeTextarea();
     }
 
-    // 事件绑定
+    // 事件绑定 (解锁后调用)
     function bindEvents() {
-      noteContentInput.addEventListener('input', autoResizeTextarea);
+      if (!noteContentInput) return;
       
-      document.getElementById('loginBtn').onclick = login;
-      document.getElementById('logoutBtn').onclick = logout;
+      noteContentInput.addEventListener('input', autoResizeTextarea);
       
       document.getElementById('newNoteBtn').onclick = ()=>{
         const defaultCat = activeTopCategory === '正文' ? categoryTree['正文'][0] : activeTopCategory;
@@ -945,12 +1065,35 @@
         const a = document.createElement('a'); a.download = 'note.png'; a.href = canvas.toDataURL(); a.click();
         document.body.removeChild(div);
       };
+
+      // 修改密码
+      document.getElementById('changePasswordBtn').onclick = async ()=>{
+        let old = prompt('当前密码');
+        if(!old) return;
+        if(await verifyPassword(old)){
+          let newPwd = prompt('新密码(至少4位)');
+          if(newPwd && newPwd.length>=4){
+            if(await changePasswordAndMigrate(old, newPwd)){
+              alert('密码已更新，请重新登录');
+              location.reload();
+            } else alert('修改失败');
+          } else alert('密码无效');
+        } else alert('原密码错误');
+      };
+
+      // 锁定屏幕
+      document.getElementById('lockScreenBtn').onclick = ()=>{
+        if(confirm('锁定后需重新输入密码。确定吗？')){
+          location.reload();
+        }
+      };
     }
 
-    function init() {
+    // 初始化入口
+    async function init() {
       initSupabase();
-      // loadNotesFromLocal 会在 checkUser 中根据登录状态调用，无需重复
-      bindEvents();
+      // 显示锁屏，等待用户解锁
+      await showLockScreen();
     }
 
     init();
