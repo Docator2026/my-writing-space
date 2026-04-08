@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes, viewport-fit=cover">
+  <title>绝胜烟柳满皇都 · 写作空间</title>
+  <!-- html2canvas 用于导出图片 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    /* ----- 白底黑字 · 蓝灰点缀 · 侧边栏可折叠 · 无内滚动 ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Helvetica Neue', sans-serif;
+    }
+
+    body {
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    #app {
+      max-width: 1600px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #e2e9f0;
+      /* 整个app内容自然撑开，由body控制滚动 */
+    }
+
+    /* 头部 */
+    .app-header {
+      padding: 20px 24px 12px;
+      border-bottom: 1px solid #e6edf4;
+      background: #ffffff;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+
+    .logo h1 {
+      font-size: 2rem;
+      font-weight: 380;
+      letter-spacing: 4px;
+      color: #1e2f3d;
+    }
+    .logo h1 small { font-size: 0.8rem; color: #5e7e9c; margin-left: 12px; }
+
+    .search-wrapper {
+      display: flex;
+      align-items: center;
+      background: #f9fcff;
+      border-radius: 48px;
+      padding: 4px 4px 4px 20px;
+      border: 1px solid #cfdde9;
+      flex: 1 1 260px;
+      max-width: 400px;
+    }
+    .search-wrapper input {
+      border: none; outline: none; background: transparent;
+      font-size: 1rem; padding: 10px 0; width: 100%; color: #1a2b38;
+    }
+    .search-wrapper button {
+      background: #e2ebf3; border: none; border-radius: 40px; padding: 10px 20px;
+      margin-left: 8px; color: #1f3a4e; cursor: pointer; border: 1px solid #b8ccdd;
+    }
+
+    /* 分类导航 */
+    .category-section {
+      margin-top: 8px;
+    }
+    .top-cat-btn {
+      background: transparent; border: 1px solid #d7e2ed; padding: 6px 20px;
+      border-radius: 40px; color: #2c4b64; cursor: pointer; white-space: nowrap;
+    }
+    .top-cat-btn.active { background: #1f3a4e; border-color: #1f3a4e; color: white; }
+    .sub-cat-btn {
+      background: transparent; border: 1px solid #d7e2ed; padding: 4px 16px;
+      border-radius: 40px; font-size: 0.85rem; color: #3b6582; cursor: pointer;
+    }
+    .sub-cat-btn.active { background: #e1ecf5; border-color: #9fbcd6; }
+    .new-note-btn {
+      margin-left: auto; background: #1e3a5f; color: white; border: none;
+      padding: 8px 26px; border-radius: 40px; font-weight: 500; cursor: pointer;
+    }
+
+    /* 标签与筛选 */
+    .filter-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+      margin-top: 16px; padding-top: 10px; border-top: 1px solid #eef3f9;
+    }
+    .tag-badge {
+      background: #ecf3fa; padding: 4px 12px; border-radius: 30px; font-size: 0.8rem;
+      color: #1e3e5c; cursor: pointer; border: 1px solid #cbdae7;
+    }
+    .tag-badge.active-tag { background: #1f3a4e; color: white; }
+
+    /* 主体：无overflow，由body滚动 */
+    .main-panel {
+      display: flex; flex: 1; background: #ffffff;
+    }
+
+    /* 左侧列表 — 可折叠，悬浮按钮更美观 */
+    .notes-list-panel {
+      width: 280px;
+      border-right: 1px solid #e6edf4;
+      display: flex; flex-direction: column;
+      background: #fbfdff;
+      transition: width 0.2s ease;
+      position: relative;
+    }
+    .notes-list-panel.collapsed {
+      width: 56px;
+    }
+    .list-header {
+      padding: 16px 16px 8px; display: flex; justify-content: space-between;
+      color: #2e577a; font-weight: 500; border-bottom: 1px solid #eef3f9;
+    }
+    .list-container {
+      flex: 1; overflow-y: auto; padding: 12px 12px 20px;
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: calc(100vh - 260px); /* 适当限制，但保留内部滚动 */
+    }
+    /* 折叠按钮 — 悬浮圆润设计 */
+    .collapse-toggle {
+      position: absolute; right: -16px; top: 24px;
+      width: 32px; height: 32px; background: white; 
+      border: 1px solid #cbdae7; border-radius: 32px; 
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: #2c577a; z-index: 10;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.04);
+      transition: all 0.15s;
+      font-size: 18px;
+      font-weight: 300;
+    }
+    .collapse-toggle:hover {
+      background: #f0f6fc; border-color: #8daec9; box-shadow: 0 6px 12px rgba(0,0,0,0.06);
+    }
+    .notes-list-panel.collapsed .list-header,
+    .notes-list-panel.collapsed .list-container { display: none; }
+
+    .note-item {
+      background: white; border-radius: 16px; padding: 14px 16px;
+      border: 1px solid #e3eaf2; cursor: pointer;
+    }
+    .note-item.selected { border-left: 5px solid #1f4a6e; background: #f4faff; }
+
+    /* 中间编辑器 — 无内部滚动，textarea自动撑高 */
+    .editor-panel {
+      flex: 1; padding: 24px 28px; background: #ffffff;
+      border-right: 1px solid #e6edf4;
+      /* 移除 overflow-y，让内容自然撑开 */
+    }
+    .editor-field { margin-bottom: 20px; }
+    .editor-field label { font-size: 0.8rem; color: #4f748e; text-transform: uppercase; }
+    .editor-field input, .editor-field select {
+      width: 100%; border: 1px solid #d4e1ee; border-radius: 16px;
+      padding: 12px 18px; font-size: 1rem; background: white;
+    }
+    /* 关键：textarea 自动撑高，无滚动条 */
+    .auto-height-textarea {
+      width: 100%; border: 1px solid #d4e1ee; border-radius: 16px;
+      padding: 14px 18px; font-size: 1rem; background: white;
+      line-height: 1.65; resize: none; overflow: hidden;
+      min-height: 200px;
+    }
+    .auto-height-textarea:focus {
+      border-color: #5f8db5; box-shadow: 0 0 0 3px rgba(95, 141, 181, 0.08);
+      outline: none;
+    }
+
+    .chapter-toolbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .small-btn {
+      background: #f0f6fc; border: 1px solid #c8d9ea; border-radius: 30px;
+      padding: 8px 16px; color: #1f4763; cursor: pointer;
+    }
+    .view-btn.active { background: #1f3a4e; color: white; }
+
+    .editor-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .btn {
+      padding: 12px 24px; border-radius: 48px; font-weight: 500;
+      border: 1px solid #c7d9e9; background: white; color: #1d3f5c; cursor: pointer;
+    }
+    .btn-primary { background: #1e3a5f; color: white; border-color: #1e3a5f; }
+
+    /* 右侧关联面板 */
+    .right-sidebar {
+      width: 300px; padding: 20px 16px; background: #fafcfe;
+      border-left: 1px solid #e6edf4;
+      /* 内部可滚动，但高度适应 */
+      max-height: calc(100vh - 180px); overflow-y: auto;
+    }
+    .relation-card {
+      background: white; border-radius: 18px; padding: 18px;
+      margin-bottom: 22px; border: 1px solid #e1ebf4;
+    }
+    .relation-title {
+      font-weight: 600; margin-bottom: 14px; color: #173e59;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .jump-link {
+      color: #1f6e9c; text-decoration: none; border-bottom: 1px dashed #9bb7d0;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    .back-nav {
+      margin-bottom: 16px; padding: 8px 12px; background: #ecf3fa;
+      border-radius: 30px; display: none; align-items: center; gap: 8px;
+    }
+    .back-nav.visible { display: flex; }
+
+    /* 移动端适配 */
+    @media (max-width: 900px) {
+      .main-panel { flex-direction: column; }
+      .notes-list-panel, .editor-panel, .right-sidebar { width: 100%; }
+      .collapse-toggle { display: none; }
+      .right-sidebar { max-height: none; }
+    }
+
+    .footer-note {
+      padding: 16px 24px; color: #7b98b3; font-size: 0.8rem;
+      border-top: 1px solid #e6edf4; text-align: right;
+    }
+
+    .link-helper { display: flex; gap: 6px; margin-top: 8px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header class="app-header">
+    <div class="header-top">
+      <div class="logo">
+        <h1>绝胜烟柳满皇都 <small>· 写作空间</small></h1>
+      </div>
+      <div class="search-wrapper">
+        <input type="text" id="searchInput" placeholder="搜索标题/正文/标签…" />
+        <button id="clearSearchBtn" class="clear-search-btn">✕</button>
+        <button id="searchBtn">🔍</button>
+      </div>
+    </div>
+
+    <div class="category-section">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div id="topCategoryBar" style="display: flex; gap: 8px;"></div>
+          <button class="manage-cat-btn" id="manageCategoryBtn" style="background:none; border:1px dashed #a6bed6; padding:6px 16px; border-radius:40px;">✎ 管理</button>
+        </div>
+        <button class="new-note-btn" id="newNoteBtn">＋ 新建</button>
+      </div>
+      <div id="subCategoryBar" style="display: flex; gap: 8px; margin-top: 8px; margin-left: 8px;"></div>
+    </div>
+
+    <div class="filter-toolbar">
+      <div class="tag-cloud" id="tagCloudContainer"></div>
+      <div class="status-filter">
+        <select id="statusFilterSelect">
+          <option value="all">全部状态</option>
+          <option value="writing">✍️ 正在写</option>
+          <option value="done">✅ 已完成</option>
+          <option value="stuck">🚫 已卡文</option>
+          <option value="published">📢 已发布</option>
+        </select>
+      </div>
+      <button id="clearFiltersBtn" style="background:none; border:none; color:#4f7a9e;">清除</button>
+    </div>
+  </header>
+
+  <div class="main-panel">
+    <!-- 左侧列表 带折叠按钮 -->
+    <section class="notes-list-panel" id="notesListPanel">
+      <div class="collapse-toggle" id="collapseToggle" title="折叠侧边栏">‹</div>
+      <div class="list-header">
+        <span id="listContextLabel">全部笔记</span>
+        <span id="noteCount">0</span>
+      </div>
+      <div class="list-container" id="notesListContainer"></div>
+    </section>
+
+    <!-- 中间编辑器 -->
+    <section class="editor-panel">
+      <div class="back-nav" id="backNav">
+        <button class="small-btn" id="backBtn">← 返回上一笔记</button>
+        <span id="backInfo"></span>
+      </div>
+
+      <div class="editor-field">
+        <label>标题</label>
+        <input type="text" id="noteTitleInput" placeholder="故事标题…" />
+      </div>
+      <div style="display: flex; gap: 16px;">
+        <div class="editor-field" style="flex:2">
+          <label>分类</label>
+          <select id="noteCategorySelect"></select>
+        </div>
+        <div class="editor-field" style="flex:1">
+          <label>状态</label>
+          <select id="noteStatusSelect">
+            <option value="writing">✍️ 正在写</option>
+            <option value="done">✅ 已完成</option>
+            <option value="stuck">🚫 已卡文</option>
+            <option value="published">📢 已发布</option>
+          </select>
+        </div>
+      </div>
+      <div class="editor-field">
+        <label>标签 (逗号分隔)</label>
+        <input type="text" id="noteTagsInput" placeholder="科幻, 悬疑…" />
+      </div>
+      <div class="editor-field">
+        <label>关联 (大纲/灵感/手记)</label>
+        <select id="linkedNoteSelect"><option value="">无关联</option></select>
+      </div>
+
+      <div class="chapter-toolbar">
+        <select id="chapterSelect" style="flex:2; border-radius:30px; padding:8px;"></select>
+        <button class="small-btn" id="addChapterBtn">➕新章</button>
+        <button class="small-btn" id="deleteChapterBtn">✖删章</button>
+        <button class="small-btn" id="splitChapterBtn">✂️拆分</button>
+        <div style="display: flex; gap: 4px; margin-left: auto;">
+          <button class="view-btn active" data-view="single">单章</button>
+          <button class="view-btn" data-view="all">平铺</button>
+        </div>
+      </div>
+      <div class="editor-field">
+        <label>章节标题</label>
+        <input type="text" id="chapterTitleInput" placeholder="章节名称" />
+      </div>
+      <div class="editor-field">
+        <label>正文 
+          <button type="button" id="insertLinkBtn" class="small-btn" style="padding:4px 12px;">🔗 链接</button>
+        </label>
+        <textarea id="noteContentInput" class="auto-height-textarea" placeholder="写下你的文字……" rows="1"></textarea>
+      </div>
+      <div class="link-helper" id="linkHelper" style="display:none;">
+        <input type="text" id="linkUrlInput" placeholder="https://..." style="flex:2; padding:8px; border-radius:30px;" />
+        <input type="text" id="linkTextInput" placeholder="显示文字" style="flex:1; padding:8px; border-radius:30px;" />
+        <button id="applyLinkBtn" class="small-btn">插入</button>
+        <button id="cancelLinkBtn" class="small-btn">取消</button>
+      </div>
+
+      <div class="editor-actions">
+        <button class="btn btn-primary" id="saveNoteBtn">💾 保存</button>
+        <button class="btn" id="copyContentBtn">📋 复制正文</button>
+        <button class="btn" id="shareNoteBtn">🔗 分享</button>
+        <button class="btn" id="exportImageBtn">🖼️ 导出</button>
+        <button class="btn" id="moveParaToTrashBtn">🗑️ 段落废稿</button>
+        <button class="btn" id="deleteNoteBtn">❌ 删除</button>
+      </div>
+      <div id="editorStatus" style="margin-top:16px; color:#5f8aab;"></div>
+    </section>
+
+    <!-- 右侧关联 -->
+    <aside class="right-sidebar">
+      <div class="relation-card">
+        <div class="relation-title">
+          <span>📌 关联内容</span>
+          <span class="jump-link" id="jumpToLinkedBtn" style="display:none;">跳转编辑 →</span>
+        </div>
+        <div id="linkedItemsDisplay">选择笔记后显示关联内容</div>
+      </div>
+      <div class="relation-card">
+        <div class="relation-title">🗑️ 段落废稿</div>
+        <div id="trashParaDisplay">暂无废稿段落</div>
+      </div>
+    </aside>
+  </div>
+  <div class="footer-note">白底黑字 · 侧栏可折叠 · 正文无内滚动</div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+    const STORAGE_KEY = 'willow_palace_v4';
+    
+    let categoryTree = {
+      '正文': ['二次元同人', '历史同人', '原创'],
+      '大纲': [],
+      '灵感': [],
+      '创作手记': [],
+      '观后感碎碎念': []
+    };
+    
+    let notes = [];
+    let activeTopCategory = '正文';
+    let activeSubCategory = null;
+    let searchQuery = '';
+    let selectedTagFilter = null;
+    let selectedStatusFilter = 'all';
+    let selectedNoteId = null;
+    let currentChapterId = null;
+    let currentViewMode = 'single';
+    let navigationHistory = [];
+
+    // DOM 元素
+    const topCategoryBar = document.getElementById('topCategoryBar');
+    const subCategoryBar = document.getElementById('subCategoryBar');
+    const noteCategorySelect = document.getElementById('noteCategorySelect');
+    const linkedNoteSelect = document.getElementById('linkedNoteSelect');
+    const notesListContainer = document.getElementById('notesListContainer');
+    const listContextLabel = document.getElementById('listContextLabel');
+    const noteCountSpan = document.getElementById('noteCount');
+    const noteTitleInput = document.getElementById('noteTitleInput');
+    const noteStatusSelect = document.getElementById('noteStatusSelect');
+    const noteTagsInput = document.getElementById('noteTagsInput');
+    const chapterSelect = document.getElementById('chapterSelect');
+    const chapterTitleInput = document.getElementById('chapterTitleInput');
+    const noteContentInput = document.getElementById('noteContentInput');
+    const editorStatus = document.getElementById('editorStatus');
+    const tagCloudContainer = document.getElementById('tagCloudContainer');
+    const linkedItemsDisplay = document.getElementById('linkedItemsDisplay');
+    const trashParaDisplay = document.getElementById('trashParaDisplay');
+    const jumpToLinkedBtn = document.getElementById('jumpToLinkedBtn');
+    const backNav = document.getElementById('backNav');
+    const backBtn = document.getElementById('backBtn');
+    const backInfo = document.getElementById('backInfo');
+    const notesListPanel = document.getElementById('notesListPanel');
+    const collapseToggle = document.getElementById('collapseToggle');
+
+    // 工具
+    function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2,8); }
+    function formatDate(ts) { const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
+    function escapeHtml(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
+
+    // 自动调整textarea高度
+    function autoResizeTextarea() {
+      noteContentInput.style.height = 'auto';
+      noteContentInput.style.height = noteContentInput.scrollHeight + 'px';
+    }
+
+    // 存储
+    function loadNotes() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if(stored) {
+        try { 
+          const data = JSON.parse(stored);
+          notes = data.notes || [];
+          if(data.categoryTree) categoryTree = data.categoryTree;
+        } catch(e){ initDefault(); }
+      } else { initDefault(); }
+      function initDefault() {
+        notes = [
+          { id: generateId(), title: '星辰大纲', category: '大纲', tags:['科幻'], status:'writing', updatedAt: Date.now()-86400000,
+            chapters: [{ id: generateId(), title: '梗概', content: '废土少年与星鲸种子。参考设定：https://example.com/lore' }], trashParagraphs: [], linkedTo: null },
+          { id: generateId(), title: '第一章·灰烬', category: '原创', tags:['科幻'], status:'writing', linkedTo: null, updatedAt: Date.now()-3600000,
+            chapters: [{ id: generateId(), title: '第一节', content: '天空飘落灰烬，少年捡到发光物。' }], trashParagraphs: [] },
+        ];
+        notes[1].linkedTo = notes[0].id;
+      }
+    }
+    function saveNotes() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree })); }
+
+    // 渲染分类
+    function renderTopCategories() {
+      let html = '';
+      Object.keys(categoryTree).forEach(cat => {
+        html += `<button class="top-cat-btn ${activeTopCategory === cat ? 'active' : ''}" data-top="${cat}">${cat}</button>`;
+      });
+      topCategoryBar.innerHTML = html;
+      document.querySelectorAll('.top-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeTopCategory = btn.dataset.top;
+          activeSubCategory = null;
+          renderTopCategories();
+          renderSubCategories();
+          renderNotesList();
+          if(!selectedNoteId) clearEditor();
+        });
+      });
+    }
+    function renderSubCategories() {
+      if (activeTopCategory === '正文') {
+        const subs = categoryTree['正文'] || [];
+        let html = '';
+        subs.forEach(sub => html += `<button class="sub-cat-btn ${activeSubCategory === sub ? 'active' : ''}" data-sub="${sub}">${sub}</button>`);
+        subCategoryBar.innerHTML = html;
+        subCategoryBar.style.display = 'flex';
+        document.querySelectorAll('.sub-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeSubCategory = btn.dataset.sub;
+            renderSubCategories();
+            renderNotesList();
+          });
+        });
+      } else {
+        subCategoryBar.innerHTML = '';
+        subCategoryBar.style.display = 'none';
+      }
+    }
+    function renderCategorySelect() {
+      let options = '';
+      if (activeTopCategory === '正文') {
+        categoryTree['正文'].forEach(sub => options += `<option value="${sub}">${sub}</option>`);
+      } else {
+        options += `<option value="${activeTopCategory}">${activeTopCategory}</option>`;
+      }
+      noteCategorySelect.innerHTML = options;
+    }
+
+    function getAllTags() {
+      const map = new Map();
+      notes.forEach(n => n.tags?.forEach(t => map.set(t, (map.get(t)||0)+1)));
+      return Array.from(map.entries());
+    }
+    function renderTagCloud() {
+      const tags = getAllTags();
+      let html = '';
+      tags.forEach(([tag, cnt]) => {
+        html += `<span class="tag-badge ${selectedTagFilter===tag?'active-tag':''}" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)} (${cnt})</span>`;
+      });
+      tagCloudContainer.innerHTML = html || '<span>暂无标签</span>';
+      document.querySelectorAll('.tag-badge[data-tag]').forEach(el => el.addEventListener('click', ()=>{
+        selectedTagFilter = el.dataset.tag; renderTagCloud(); renderNotesList();
+      }));
+    }
+
+    function getFilteredNotes() {
+      let filtered = notes.filter(n => {
+        if (activeTopCategory === '正文') {
+          if (!categoryTree['正文'].includes(n.category)) return false;
+          if (activeSubCategory && n.category !== activeSubCategory) return false;
+        } else {
+          if (n.category !== activeTopCategory) return false;
+        }
+        if (selectedStatusFilter !== 'all' && n.status !== selectedStatusFilter) return false;
+        return true;
+      });
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase();
+        filtered = filtered.filter(n => n.title.toLowerCase().includes(q) || n.tags?.some(t=>t.toLowerCase().includes(q)) || n.chapters?.some(c=>c.content.toLowerCase().includes(q)));
+      }
+      if (selectedTagFilter) filtered = filtered.filter(n => n.tags?.includes(selectedTagFilter));
+      filtered.sort((a,b) => b.updatedAt - a.updatedAt);
+      return filtered;
+    }
+
+    function renderNotesList() {
+      const filtered = getFilteredNotes();
+      noteCountSpan.textContent = filtered.length;
+      listContextLabel.textContent = activeTopCategory === '正文' ? (activeSubCategory || '正文') : activeTopCategory;
+      if(!filtered.length) { notesListContainer.innerHTML = '<div style="padding:20px; color:#7f9ab5;">暂无笔记</div>'; return; }
+      let html = '';
+      filtered.forEach(note => {
+        const statusText = {writing:'✍️', done:'✅', stuck:'🚫', published:'📢'}[note.status] || '';
+        const preview = note.chapters?.[0]?.content?.substring(0,40) || '';
+        html += `<div class="note-item ${selectedNoteId===note.id?'selected':''}" data-note-id="${note.id}">
+          <div style="display:flex; justify-content:space-between;"><span style="font-weight:600;">${escapeHtml(note.title)}</span><span>${statusText}</span></div>
+          <div style="color:#3a607c; font-size:0.85rem;">${escapeHtml(preview)}…</div>
+          <div style="margin-top:6px;">${(note.tags||[]).map(t=>`<span style="background:#eaf1f9; padding:2px 8px; border-radius:30px;">#${escapeHtml(t)}</span>`).join('')}</div>
+        </div>`;
+      });
+      notesListContainer.innerHTML = html;
+      notesListContainer.querySelectorAll('.note-item').forEach(el => el.addEventListener('click', ()=> {
+        const id = el.dataset.noteId;
+        if(selectedNoteId) navigationHistory.push(selectedNoteId);
+        loadNote(id);
+        updateBackNav();
+      }));
+    }
+
+    function loadNote(id) {
+      const note = notes.find(n => n.id === id);
+      if(!note) return;
+      selectedNoteId = note.id;
+      noteTitleInput.value = note.title || '';
+      renderCategorySelect();
+      noteCategorySelect.value = note.category;
+      noteStatusSelect.value = note.status || 'writing';
+      noteTagsInput.value = (note.tags||[]).join(', ');
+      renderLinkedSelect();
+      if(note.linkedTo) linkedNoteSelect.value = note.linkedTo;
+      if(!note.chapters) note.chapters = [{ id: generateId(), title: '', content: '' }];
+      if(!note.trashParagraphs) note.trashParagraphs = [];
+      renderChapterSelect(note);
+      if(note.chapters.length) setCurrentChapter(note.chapters[0].id);
+      editorStatus.textContent = `编辑: ${note.title}`;
+      updateLinkedDisplay(note);
+      updateTrashDisplay(note);
+      renderNotesList();
+      const linked = notes.find(n => n.id === note.linkedTo);
+      jumpToLinkedBtn.style.display = linked ? 'inline' : 'none';
+      autoResizeTextarea();
+    }
+
+    function renderLinkedSelect() {
+      const linkable = notes.filter(n => n.id !== selectedNoteId);
+      let html = '<option value="">无关联</option>';
+      linkable.forEach(n => html += `<option value="${n.id}">${escapeHtml(n.title)} (${n.category})</option>`);
+      linkedNoteSelect.innerHTML = html;
+    }
+
+    function renderChapterSelect(note) {
+      let opts = '';
+      note.chapters.forEach((ch,i)=> opts += `<option value="${ch.id}">${i+1}. ${ch.title||'未命名'}</option>`);
+      chapterSelect.innerHTML = opts;
+    }
+    function setCurrentChapter(cid) {
+      const note = notes.find(n=>n.id===selectedNoteId);
+      if(!note) return;
+      const ch = note.chapters.find(c=>c.id===cid);
+      if(ch) {
+        currentChapterId = ch.id;
+        chapterTitleInput.value = ch.title || '';
+        noteContentInput.value = ch.content || '';
+        chapterSelect.value = cid;
+        autoResizeTextarea();
+      }
+    }
+    function syncCurrentChapter() {
+      const note = notes.find(n=>n.id===selectedNoteId);
+      if(!note) return;
+      const ch = note.chapters.find(c=>c.id===currentChapterId);
+      if(ch) { ch.title = chapterTitleInput.value; ch.content = noteContentInput.value; }
+    }
+
+    function updateLinkedDisplay(note) {
+      if(!note || !note.linkedTo) { 
+        linkedItemsDisplay.innerHTML = '📭 未关联其他笔记'; 
+        jumpToLinkedBtn.style.display = 'none';
+        return; 
+      }
+      const linked = notes.find(n => n.id === note.linkedTo);
+      if(!linked) { linkedItemsDisplay.innerHTML = '关联笔记不存在'; return; }
+      let html = `<div style="margin-bottom:12px;"><strong>${escapeHtml(linked.title)}</strong> (${linked.category})</div>`;
+      linked.chapters?.forEach((ch, idx) => {
+        html += `<div style="margin-top:12px; padding-top:8px; border-top:1px dashed #d0e0ed;">
+          <div style="font-weight:500;">${idx+1}. ${escapeHtml(ch.title) || '未命名'}</div>
+          <div style="white-space:pre-wrap; margin-top:6px; color:#2c4b64;">${escapeHtml(ch.content)}</div>
+        </div>`;
+      });
+      linkedItemsDisplay.innerHTML = html;
+      jumpToLinkedBtn.style.display = 'inline';
+      jumpToLinkedBtn.onclick = () => {
+        if(selectedNoteId) navigationHistory.push(selectedNoteId);
+        loadNote(linked.id);
+        updateBackNav();
+      };
+    }
+
+    function updateTrashDisplay(note) {
+      if(!note || !note.trashParagraphs?.length) { trashParaDisplay.innerHTML = '✨ 暂无废稿段落'; return; }
+      let html = '';
+      note.trashParagraphs.forEach(p => {
+        html += `<div style="border-bottom:1px solid #dde6f0; padding:8px 0;">${escapeHtml(p.content).substring(0,80)}… 
+          <button data-restore="${p.id}" style="margin-left:8px;">↩️恢复</button></div>`;
+      });
+      trashParaDisplay.innerHTML = html;
+      trashParaDisplay.querySelectorAll('[data-restore]').forEach(btn => {
+        btn.addEventListener('click', ()=>{
+          const pid = btn.dataset.restore;
+          const n = notes.find(n=>n.id===selectedNoteId);
+          const para = n.trashParagraphs.find(p=>p.id===pid);
+          if(para) {
+            noteContentInput.value += '\n\n' + para.content;
+            n.trashParagraphs = n.trashParagraphs.filter(p=>p.id!==pid);
+            saveNotes(); updateTrashDisplay(n); syncCurrentChapter(); autoResizeTextarea();
+          }
+        });
+      });
+    }
+
+    function updateBackNav() {
+      if(navigationHistory.length > 0) {
+        const prevId = navigationHistory[navigationHistory.length-1];
+        const prevNote = notes.find(n=>n.id===prevId);
+        backInfo.textContent = `可返回: ${prevNote?.title || ''}`;
+        backNav.classList.add('visible');
+      } else {
+        backNav.classList.remove('visible');
+      }
+    }
+
+    function moveParaToTrash() {
+      const note = notes.find(n=>n.id===selectedNoteId);
+      if(!note) return;
+      const start = noteContentInput.selectionStart, end = noteContentInput.selectionEnd;
+      if(start===end) return alert('请选中一段文字');
+      const text = noteContentInput.value.substring(start, end);
+      note.trashParagraphs.push({ id: generateId(), content: text });
+      noteContentInput.value = noteContentInput.value.substring(0, start) + noteContentInput.value.substring(end);
+      syncCurrentChapter(); saveNotes(); updateTrashDisplay(note); autoResizeTextarea();
+    }
+
+    function handleSave() {
+      const note = notes.find(n=>n.id===selectedNoteId);
+      if(!note) return;
+      note.title = noteTitleInput.value.trim();
+      note.category = noteCategorySelect.value;
+      note.status = noteStatusSelect.value;
+      note.tags = noteTagsInput.value.split(',').map(s=>s.trim()).filter(t=>t);
+      note.linkedTo = linkedNoteSelect.value || null;
+      note.updatedAt = Date.now();
+      syncCurrentChapter();
+      saveNotes(); renderTagCloud(); renderNotesList(); renderLinkedSelect();
+      updateLinkedDisplay(note); updateTrashDisplay(note);
+      editorStatus.textContent = '✅ 已保存';
+    }
+
+    function clearEditor() {
+      selectedNoteId = null; noteTitleInput.value=''; noteContentInput.value=''; 
+      chapterSelect.innerHTML=''; linkedItemsDisplay.innerHTML='选择笔记后显示关联内容';
+      jumpToLinkedBtn.style.display = 'none'; autoResizeTextarea();
+    }
+
+    // 事件绑定
+    function bindEvents() {
+      noteContentInput.addEventListener('input', autoResizeTextarea);
+      
+      document.getElementById('newNoteBtn').onclick = ()=>{
+        const defaultCat = activeTopCategory === '正文' ? categoryTree['正文'][0] : activeTopCategory;
+        const newNote = {
+          id: generateId(), title: '新笔记', category: defaultCat, tags:[], status:'writing',
+          updatedAt: Date.now(), chapters: [{ id: generateId(), title: '', content: '' }], trashParagraphs: [], linkedTo: null
+        };
+        notes.push(newNote); saveNotes(); loadNote(newNote.id); renderTagCloud(); renderNotesList();
+      };
+      document.getElementById('saveNoteBtn').onclick = handleSave;
+      document.getElementById('copyContentBtn').onclick = ()=>{
+        syncCurrentChapter(); navigator.clipboard?.writeText(noteContentInput.value); alert('正文已复制');
+      };
+      document.getElementById('moveParaToTrashBtn').onclick = moveParaToTrash;
+      document.getElementById('deleteNoteBtn').onclick = ()=>{
+        if(selectedNoteId && confirm('删除？')){ notes = notes.filter(n=>n.id!==selectedNoteId); saveNotes(); clearEditor(); renderNotesList(); }
+      };
+      document.getElementById('insertLinkBtn').onclick = ()=> document.getElementById('linkHelper').style.display='flex';
+      document.getElementById('applyLinkBtn').onclick = ()=>{
+        const url = document.getElementById('linkUrlInput').value.trim();
+        const text = document.getElementById('linkTextInput').value.trim() || url;
+        if(!url) return;
+        const link = `[${text}](${url})`;
+        const ta = noteContentInput;
+        ta.value = ta.value.substring(0, ta.selectionStart) + link + ta.value.substring(ta.selectionEnd);
+        document.getElementById('linkHelper').style.display='none';
+        autoResizeTextarea();
+      };
+      document.getElementById('cancelLinkBtn').onclick = ()=> document.getElementById('linkHelper').style.display='none';
+      
+      document.querySelectorAll('.view-btn').forEach(b => b.addEventListener('click', ()=>{
+        document.querySelectorAll('.view-btn').forEach(v=>v.classList.remove('active')); b.classList.add('active');
+        currentViewMode = b.dataset.view;
+        const note = notes.find(n=>n.id===selectedNoteId);
+        if(currentViewMode==='all' && note) {
+          let all = ''; note.chapters.forEach((ch,i)=> all += `\n\n## 第${i+1}章 ${ch.title}\n${ch.content}`);
+          noteContentInput.value = all.trim();
+        } else if(note) setCurrentChapter(currentChapterId);
+        autoResizeTextarea();
+      }));
+
+      document.getElementById('addChapterBtn').onclick = ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId); if(!note) return;
+        note.chapters.push({ id: generateId(), title: `第${note.chapters.length+1}章`, content: '' });
+        saveNotes(); renderChapterSelect(note); setCurrentChapter(note.chapters[note.chapters.length-1].id);
+      };
+      document.getElementById('deleteChapterBtn').onclick = ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId); if(!note || note.chapters.length<=1) return;
+        syncCurrentChapter();
+        note.chapters = note.chapters.filter(c=>c.id!==currentChapterId);
+        saveNotes(); renderChapterSelect(note); setCurrentChapter(note.chapters[0].id);
+      };
+      document.getElementById('splitChapterBtn').onclick = ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId); if(!note) return;
+        syncCurrentChapter();
+        const ch = note.chapters.find(c=>c.id===currentChapterId);
+        const pos = noteContentInput.selectionStart;
+        const part1 = ch.content.substring(0, pos), part2 = ch.content.substring(pos);
+        ch.content = part1;
+        const newCh = { id: generateId(), title: ch.title + ' (续)', content: part2 };
+        const idx = note.chapters.findIndex(c=>c.id===currentChapterId);
+        note.chapters.splice(idx+1, 0, newCh);
+        saveNotes(); renderChapterSelect(note); setCurrentChapter(newCh.id);
+      };
+
+      chapterSelect.onchange = ()=>{
+        syncCurrentChapter(); setCurrentChapter(chapterSelect.value);
+      };
+      document.getElementById('statusFilterSelect').onchange = (e)=>{ selectedStatusFilter = e.target.value; renderNotesList(); };
+      document.getElementById('clearFiltersBtn').onclick = ()=>{
+        searchQuery=''; document.getElementById('searchInput').value='';
+        selectedTagFilter=null; selectedStatusFilter='all';
+        document.getElementById('statusFilterSelect').value='all';
+        renderTagCloud(); renderNotesList();
+      };
+      document.getElementById('searchBtn').onclick = ()=>{ searchQuery = document.getElementById('searchInput').value; renderNotesList(); };
+      document.getElementById('clearSearchBtn').onclick = ()=>{ document.getElementById('searchInput').value=''; searchQuery=''; renderNotesList(); };
+      
+      collapseToggle.onclick = ()=>{
+        notesListPanel.classList.toggle('collapsed');
+        collapseToggle.textContent = notesListPanel.classList.contains('collapsed') ? '›' : '‹';
+      };
+      
+      backBtn.onclick = ()=>{
+        if(navigationHistory.length > 0) {
+          const prevId = navigationHistory.pop();
+          loadNote(prevId);
+          updateBackNav();
+        }
+      };
+      
+      linkedNoteSelect.onchange = ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId);
+        if(note) { note.linkedTo = linkedNoteSelect.value; updateLinkedDisplay(note); }
+      };
+    }
+
+    function init() {
+      loadNotes();
+      renderTopCategories();
+      renderSubCategories();
+      renderCategorySelect();
+      renderTagCloud();
+      renderNotesList();
+      bindEvents();
+      clearEditor();
+    }
+    init();
+  })();
+</script>
+</body>
+</html>
