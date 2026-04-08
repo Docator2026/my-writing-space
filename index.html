@@ -33,7 +33,6 @@
       display: flex;
       flex-direction: column;
       border: 1px solid #e2e9f0;
-      /* 整个app内容自然撑开，由body控制滚动 */
     }
 
     /* 头部 */
@@ -109,12 +108,12 @@
     }
     .tag-badge.active-tag { background: #1f3a4e; color: white; }
 
-    /* 主体：无overflow，由body滚动 */
+    /* 主体 */
     .main-panel {
       display: flex; flex: 1; background: #ffffff;
     }
 
-    /* 左侧列表 — 可折叠，悬浮按钮更美观 */
+    /* 左侧列表 */
     .notes-list-panel {
       width: 280px;
       border-right: 1px solid #e6edf4;
@@ -133,9 +132,8 @@
     .list-container {
       flex: 1; overflow-y: auto; padding: 12px 12px 20px;
       display: flex; flex-direction: column; gap: 8px;
-      max-height: calc(100vh - 260px); /* 适当限制，但保留内部滚动 */
+      max-height: calc(100vh - 260px);
     }
-    /* 折叠按钮 — 悬浮圆润设计 */
     .collapse-toggle {
       position: absolute; right: -16px; top: 24px;
       width: 32px; height: 32px; background: white; 
@@ -159,11 +157,10 @@
     }
     .note-item.selected { border-left: 5px solid #1f4a6e; background: #f4faff; }
 
-    /* 中间编辑器 — 无内部滚动，textarea自动撑高 */
+    /* 中间编辑器 */
     .editor-panel {
       flex: 1; padding: 24px 28px; background: #ffffff;
       border-right: 1px solid #e6edf4;
-      /* 移除 overflow-y，让内容自然撑开 */
     }
     .editor-field { margin-bottom: 20px; }
     .editor-field label { font-size: 0.8rem; color: #4f748e; text-transform: uppercase; }
@@ -171,7 +168,6 @@
       width: 100%; border: 1px solid #d4e1ee; border-radius: 16px;
       padding: 12px 18px; font-size: 1rem; background: white;
     }
-    /* 关键：textarea 自动撑高，无滚动条 */
     .auto-height-textarea {
       width: 100%; border: 1px solid #d4e1ee; border-radius: 16px;
       padding: 14px 18px; font-size: 1rem; background: white;
@@ -201,7 +197,6 @@
     .right-sidebar {
       width: 300px; padding: 20px 16px; background: #fafcfe;
       border-left: 1px solid #e6edf4;
-      /* 内部可滚动，但高度适应 */
       max-height: calc(100vh - 180px); overflow-y: auto;
     }
     .relation-card {
@@ -222,7 +217,6 @@
     }
     .back-nav.visible { display: flex; }
 
-    /* 移动端适配 */
     @media (max-width: 900px) {
       .main-panel { flex-direction: column; }
       .notes-list-panel, .editor-panel, .right-sidebar { width: 100%; }
@@ -237,6 +231,7 @@
 
     .link-helper { display: flex; gap: 6px; margin-top: 8px; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <div id="app">
@@ -249,6 +244,11 @@
         <input type="text" id="searchInput" placeholder="搜索标题/正文/标签…" />
         <button id="clearSearchBtn" class="clear-search-btn">✕</button>
         <button id="searchBtn">🔍</button>
+      </div>
+      <div id="userArea" style="margin-left: auto; display: flex; gap: 12px; align-items: center;">
+        <span id="userEmail" style="font-size: 0.9rem;"></span>
+        <button id="loginBtn" class="small-btn">登录/注册</button>
+        <button id="logoutBtn" class="small-btn" style="display: none;">退出</button>
       </div>
     </div>
 
@@ -279,7 +279,6 @@
   </header>
 
   <div class="main-panel">
-    <!-- 左侧列表 带折叠按钮 -->
     <section class="notes-list-panel" id="notesListPanel">
       <div class="collapse-toggle" id="collapseToggle" title="折叠侧边栏">‹</div>
       <div class="list-header">
@@ -289,7 +288,6 @@
       <div class="list-container" id="notesListContainer"></div>
     </section>
 
-    <!-- 中间编辑器 -->
     <section class="editor-panel">
       <div class="back-nav" id="backNav">
         <button class="small-btn" id="backBtn">← 返回上一笔记</button>
@@ -362,7 +360,6 @@
       <div id="editorStatus" style="margin-top:16px; color:#5f8aab;"></div>
     </section>
 
-    <!-- 右侧关联 -->
     <aside class="right-sidebar">
       <div class="relation-card">
         <div class="relation-title">
@@ -384,6 +381,13 @@
   (function(){
     "use strict";
     const STORAGE_KEY = 'willow_palace_v4';
+    
+    // Supabase 配置
+    const SUPABASE_URL = 'https://tjfmdvrdxqxiremlfpmi.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqZm1kdnJkeHF4aXJlbWxmcG1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2MzQxMTMsImV4cCI6MjA5MTIxMDExM30.6uivZqsq9m3GSU_eBEcIMIju7Yydj3AEpeZ25d-9uZU';
+    
+    let supabase = null;
+    let currentUser = null;
     
     let categoryTree = {
       '正文': ['二次元同人', '历史同人', '原创'],
@@ -429,7 +433,7 @@
     const notesListPanel = document.getElementById('notesListPanel');
     const collapseToggle = document.getElementById('collapseToggle');
 
-    // 工具
+    // 工具函数
     function generateId() { return Date.now() + '-' + Math.random().toString(36).substr(2,8); }
     function formatDate(ts) { const d=new Date(ts); return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
     function escapeHtml(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]); }
@@ -440,29 +444,127 @@
       noteContentInput.style.height = noteContentInput.scrollHeight + 'px';
     }
 
-    // 存储
-    function loadNotes() {
+    // ---------- Supabase 初始化 ----------
+    function initSupabase() {
+      if (typeof window.supabase === 'undefined') {
+        console.error('Supabase SDK 未加载');
+        return;
+      }
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      checkUser();
+    }
+
+    async function checkUser() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        currentUser = user;
+        document.getElementById('userEmail').innerText = user.email;
+        document.getElementById('loginBtn').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        await loadFromCloud();
+        renderAllUI();
+      } else {
+        currentUser = null;
+        document.getElementById('userEmail').innerText = '未登录';
+        document.getElementById('loginBtn').style.display = 'inline-block';
+        document.getElementById('logoutBtn').style.display = 'none';
+        // 未登录时从本地加载
+        loadNotesFromLocal();
+        renderAllUI();
+      }
+    }
+
+    async function login() {
+      const email = prompt('请输入邮箱');
+      if (!email) return;
+      const { error } = await supabase.auth.signInWithOtp({ email });
+      if (error) alert('发送失败: ' + error.message);
+      else alert('登录链接已发送到邮箱，请点击链接登录');
+    }
+
+    async function logout() {
+      await supabase.auth.signOut();
+      currentUser = null;
+      document.getElementById('userEmail').innerText = '未登录';
+      document.getElementById('loginBtn').style.display = 'inline-block';
+      document.getElementById('logoutBtn').style.display = 'none';
+      // 退出后重新从本地加载（不清除数据）
+      loadNotesFromLocal();
+      renderAllUI();
+    }
+
+    async function saveToCloud() {
+      if (!currentUser) return;
+      const notesJson = JSON.stringify(notes);
+      const categoryJson = JSON.stringify(categoryTree);
+      const { error } = await supabase
+        .from('user_writing_data')
+        .upsert({
+          user_id: currentUser.id,
+          notes_json: notesJson,
+          category_tree_json: categoryJson,
+          updated_at: new Date()
+        }, { onConflict: 'user_id' });
+      if (error) console.error('云端保存失败', error);
+    }
+
+    async function loadFromCloud() {
+      if (!currentUser) return;
+      const { data, error } = await supabase
+        .from('user_writing_data')
+        .select('notes_json, category_tree_json')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+      if (error || !data) return;
+      try {
+        notes = JSON.parse(data.notes_json);
+        categoryTree = JSON.parse(data.category_tree_json);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree }));
+      } catch(e) {
+        console.error('云端数据解析失败', e);
+      }
+    }
+
+    // ---------- 本地存储 ----------
+    function loadNotesFromLocal() {
       const stored = localStorage.getItem(STORAGE_KEY);
       if(stored) {
-        try { 
+        try {
           const data = JSON.parse(stored);
           notes = data.notes || [];
           if(data.categoryTree) categoryTree = data.categoryTree;
-        } catch(e){ initDefault(); }
-      } else { initDefault(); }
-      function initDefault() {
-        notes = [
-          { id: generateId(), title: '星辰大纲', category: '大纲', tags:['科幻'], status:'writing', updatedAt: Date.now()-86400000,
-            chapters: [{ id: generateId(), title: '梗概', content: '废土少年与星鲸种子。参考设定：https://example.com/lore' }], trashParagraphs: [], linkedTo: null },
-          { id: generateId(), title: '第一章·灰烬', category: '原创', tags:['科幻'], status:'writing', linkedTo: null, updatedAt: Date.now()-3600000,
-            chapters: [{ id: generateId(), title: '第一节', content: '天空飘落灰烬，少年捡到发光物。' }], trashParagraphs: [] },
-        ];
-        notes[1].linkedTo = notes[0].id;
+        } catch(e) { initDefaultNotes(); }
+      } else { initDefaultNotes(); }
+    }
+
+    function initDefaultNotes() {
+      notes = [
+        { id: generateId(), title: '星辰大纲', category: '大纲', tags:['科幻'], status:'writing', updatedAt: Date.now()-86400000,
+          chapters: [{ id: generateId(), title: '梗概', content: '废土少年与星鲸种子。参考设定：https://example.com/lore' }], trashParagraphs: [], linkedTo: null },
+        { id: generateId(), title: '第一章·灰烬', category: '原创', tags:['科幻'], status:'writing', linkedTo: null, updatedAt: Date.now()-3600000,
+          chapters: [{ id: generateId(), title: '第一节', content: '天空飘落灰烬，少年捡到发光物。' }], trashParagraphs: [] },
+      ];
+      notes[1].linkedTo = notes[0].id;
+      saveNotes();
+    }
+
+    function saveNotes() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree }));
+      if (currentUser) {
+        saveToCloud().catch(e => console.warn('云端保存失败', e));
       }
     }
-    function saveNotes() { localStorage.setItem(STORAGE_KEY, JSON.stringify({ notes, categoryTree })); }
 
-    // 渲染分类
+    // ---------- 界面渲染 ----------
+    function renderAllUI() {
+      renderTopCategories();
+      renderSubCategories();
+      renderCategorySelect();
+      renderTagCloud();
+      renderNotesList();
+      if (!selectedNoteId) clearEditor();
+    }
+
     function renderTopCategories() {
       let html = '';
       Object.keys(categoryTree).forEach(cat => {
@@ -480,6 +582,7 @@
         });
       });
     }
+
     function renderSubCategories() {
       if (activeTopCategory === '正文') {
         const subs = categoryTree['正文'] || [];
@@ -499,6 +602,7 @@
         subCategoryBar.style.display = 'none';
       }
     }
+
     function renderCategorySelect() {
       let options = '';
       if (activeTopCategory === '正文') {
@@ -514,6 +618,7 @@
       notes.forEach(n => n.tags?.forEach(t => map.set(t, (map.get(t)||0)+1)));
       return Array.from(map.entries());
     }
+
     function renderTagCloud() {
       const tags = getAllTags();
       let html = '';
@@ -606,6 +711,7 @@
       note.chapters.forEach((ch,i)=> opts += `<option value="${ch.id}">${i+1}. ${ch.title||'未命名'}</option>`);
       chapterSelect.innerHTML = opts;
     }
+
     function setCurrentChapter(cid) {
       const note = notes.find(n=>n.id===selectedNoteId);
       if(!note) return;
@@ -618,6 +724,7 @@
         autoResizeTextarea();
       }
     }
+
     function syncCurrentChapter() {
       const note = notes.find(n=>n.id===selectedNoteId);
       if(!note) return;
@@ -703,7 +810,8 @@
       note.linkedTo = linkedNoteSelect.value || null;
       note.updatedAt = Date.now();
       syncCurrentChapter();
-      saveNotes(); renderTagCloud(); renderNotesList(); renderLinkedSelect();
+      saveNotes();
+      renderTagCloud(); renderNotesList(); renderLinkedSelect();
       updateLinkedDisplay(note); updateTrashDisplay(note);
       editorStatus.textContent = '✅ 已保存';
     }
@@ -718,6 +826,9 @@
     function bindEvents() {
       noteContentInput.addEventListener('input', autoResizeTextarea);
       
+      document.getElementById('loginBtn').onclick = login;
+      document.getElementById('logoutBtn').onclick = logout;
+      
       document.getElementById('newNoteBtn').onclick = ()=>{
         const defaultCat = activeTopCategory === '正文' ? categoryTree['正文'][0] : activeTopCategory;
         const newNote = {
@@ -726,6 +837,7 @@
         };
         notes.push(newNote); saveNotes(); loadNote(newNote.id); renderTagCloud(); renderNotesList();
       };
+      
       document.getElementById('saveNoteBtn').onclick = handleSave;
       document.getElementById('copyContentBtn').onclick = ()=>{
         syncCurrentChapter(); navigator.clipboard?.writeText(noteContentInput.value); alert('正文已复制');
@@ -785,6 +897,7 @@
       chapterSelect.onchange = ()=>{
         syncCurrentChapter(); setCurrentChapter(chapterSelect.value);
       };
+      
       document.getElementById('statusFilterSelect').onchange = (e)=>{ selectedStatusFilter = e.target.value; renderNotesList(); };
       document.getElementById('clearFiltersBtn').onclick = ()=>{
         searchQuery=''; document.getElementById('searchInput').value='';
@@ -812,18 +925,34 @@
         const note = notes.find(n=>n.id===selectedNoteId);
         if(note) { note.linkedTo = linkedNoteSelect.value; updateLinkedDisplay(note); }
       };
+
+      document.getElementById('shareNoteBtn').onclick = ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId); if(!note) return;
+        syncCurrentChapter();
+        const data = { title: note.title, chapters: note.chapters };
+        const hash = btoa(encodeURIComponent(JSON.stringify(data)));
+        const url = `${location.origin}${location.pathname}#share=${hash}`;
+        navigator.clipboard?.writeText(url).then(()=>alert('分享链接已复制'));
+      };
+
+      document.getElementById('exportImageBtn').onclick = async ()=>{
+        const note = notes.find(n=>n.id===selectedNoteId); if(!note) return;
+        syncCurrentChapter();
+        const div = document.createElement('div'); div.style.padding='30px'; div.style.background='white';
+        div.innerHTML = `<h2>${escapeHtml(note.title)}</h2>` + note.chapters.map(c=>`<h3>${escapeHtml(c.title)}</h3><p>${escapeHtml(c.content)}</p>`).join('');
+        document.body.appendChild(div);
+        const canvas = await html2canvas(div);
+        const a = document.createElement('a'); a.download = 'note.png'; a.href = canvas.toDataURL(); a.click();
+        document.body.removeChild(div);
+      };
     }
 
     function init() {
-      loadNotes();
-      renderTopCategories();
-      renderSubCategories();
-      renderCategorySelect();
-      renderTagCloud();
-      renderNotesList();
+      initSupabase();
+      // loadNotesFromLocal 会在 checkUser 中根据登录状态调用，无需重复
       bindEvents();
-      clearEditor();
     }
+
     init();
   })();
 </script>
